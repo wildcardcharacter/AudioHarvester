@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.9-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.6.0-blue" alt="Version">
   <img src="https://img.shields.io/badge/platform-Linux-orange" alt="Plattform">
   <img src="https://img.shields.io/badge/Debian-13-A81D33?logo=debian" alt="Debian">
   <img src="https://img.shields.io/badge/language-Python-3776AB?logo=python&logoColor=white" alt="Python">
@@ -47,7 +47,9 @@
 * 📃 Ganze Playlists herunterladen
 * 🎯 Einzelne Titel aus Playlists herunterladen
 * ☑ Gewünschte Titel einer Playlist vorab auswählen
+* ⏱ Titel-Laufzeiten und Gesamtdauer der Auswahl in der Playlist-Vorschau sehen
 * 📥 Mehrere Downloads nacheinander in einer Warteschlange verarbeiten
+* 💾 Warteschlange speichern und offene Einträge nach einem Neustart wiederherstellen
 * 📊 Status pro Warteschlangeneintrag und erneuter Versuch fehlgeschlagener Downloads
 * 🔗 Mehrere URLs eingeben, eine pro Zeile
 * 🏷 Eigene Dateinamenvorlagen mit yt-dlp-Feldern
@@ -96,7 +98,7 @@
 Lade die aktuelle Version von der [GitHub-Releases-Seite](https://github.com/wildcardcharacter/AudioHarvester/releases/latest) herunter.
 
 ```bash
-sudo apt install ./audioharvester_1.5.9_all.deb
+sudo apt install ./audioharvester_1.6.0_all.deb
 ```
 
 AudioHarvester starten:
@@ -145,9 +147,11 @@ python3 src/main.py
 
 ## ⚙ AudioHarvester verwenden
 
-Füge eine oder mehrere YouTube-URLs in das URL-Feld ein, jeweils eine pro Zeile. Wähle **Zur Warteschlange hinzufügen** und dann **Warteschlange starten**, um die Links nacheinander abzuarbeiten. Bei Playlist-Links kannst du die ganze Playlist, nur den ausgewählten Titel oder gezielt einzelne Playlist-Titel herunterladen.
+Füge eine oder mehrere YouTube-URLs in das URL-Feld ein, jeweils eine pro Zeile. Wähle **Zur Warteschlange hinzufügen** und dann **Warteschlange starten**, um die Links nacheinander abzuarbeiten. Bei Playlist-Links kannst du die ganze Playlist, nur den ausgewählten Titel oder gezielt einzelne Playlist-Titel herunterladen. Die Vorschau zeigt – sofern von YouTube verfügbar – die Laufzeit jedes Titels und die Gesamtdauer der markierten Auswahl.
 
 Jeder Eintrag zeigt an, ob er wartet, gerade heruntergeladen wird, abgeschlossen ist oder fehlgeschlagen ist. Mit **Fehlgeschlagene erneut versuchen** kannst du fehlgeschlagene Downloads erneut einreihen. Die aktuelle URL und der Fortschritt werden im Aktionsbereich angezeigt. Das Protokoll lässt sich bei Bedarf ein- und ausblenden.
+
+Die Warteschlange wird automatisch gespeichert. Wartende und fehlgeschlagene Einträge bleiben nach dem Schließen des Programms erhalten; ein unterbrochener Download wird beim nächsten Start wieder als wartend angezeigt.
 
 Über das Menü **Einstellungen** kannst du Sprache, Audioformat, Qualität und Einbettung des Coverbilds ändern. Diese Einstellungen werden automatisch gespeichert.
 

@@ -9,11 +9,13 @@
 - [x] Add changelog
 - [x] Centralize application version
 - [x] Improve playlist handling with per-track selection
+- [x] Show playlist track durations and selection total
 - [x] Test installation on Debian-based systems
 
 ## Later Ideas
 
 - [x] Download queue
+- [x] Persist pending and failed downloads between application sessions
 - [x] Multiple URLs
 - [ ] Cover preview
 - [x] Custom filename template

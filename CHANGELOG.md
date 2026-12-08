@@ -2,6 +2,15 @@
 
 All notable changes to AudioHarvester are documented here.
 
+## 1.6.0
+
+### Queue and playlist preview
+
+- Save the download queue and restore pending or failed entries after restarting the application.
+- Restore an interrupted download as a waiting queue item when AudioHarvester is restarted.
+- Show playlist track durations and the known total duration for the selected tracks.
+- Update the saved settings atomically to protect the queue state from partial writes.
+
 ## 1.5.9
 
 ### Playlist, yt-dlp and accessibility

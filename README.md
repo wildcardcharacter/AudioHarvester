@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.5.9-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.6.0-blue" alt="Version">
   <img src="https://img.shields.io/badge/platform-Linux-orange" alt="Platform">
   <img src="https://img.shields.io/badge/Debian-13-A81D33?logo=debian" alt="Debian">
   <img src="https://img.shields.io/badge/language-Python-3776AB?logo=python&logoColor=white" alt="Python">
@@ -47,7 +47,9 @@
 * 📃 Download complete playlists
 * 🎯 Download only the selected track from playlists
 * ☑ Select specific tracks from a playlist before downloading
+* ⏱ Preview track lengths and the total duration of the selection
 * 📥 Queue several downloads and process them one after another
+* 💾 Save the queue and restore pending entries after restarting
 * 📊 Per-item queue status with retry for failed downloads
 * 🔗 Enter multiple URLs, one per line
 * 🏷 Custom filename templates using yt-dlp fields
@@ -96,7 +98,7 @@
 Download the latest release from the GitHub Releases page.
 
 ```bash
-sudo apt install ./audioharvester_1.5.9_all.deb
+sudo apt install ./audioharvester_1.6.0_all.deb
 ```
 
 Start AudioHarvester:
@@ -145,9 +147,11 @@ python3 src/main.py
 
 ## ⚙ Using AudioHarvester
 
-Paste one or more YouTube URLs into the URL box, with one link per line, then choose **Add to queue**. Select **Start queue** to process the links in order. Playlist links offer the full playlist, the selected track, or a dialog for choosing individual tracks.
+Paste one or more YouTube URLs into the URL box, with one link per line, then choose **Add to queue**. Select **Start queue** to process the links in order. Playlist links offer the full playlist, the selected track, or a dialog for choosing individual tracks. The preview shows each track's duration and the total duration of the selection when YouTube provides that information.
 
 Each queue entry shows whether it is waiting, downloading, complete, or failed. Use **Retry failed downloads** to requeue failed entries. The current URL and download progress are shown in the controls section. The log can be collapsed when it is not needed.
+
+The queue is saved automatically. Waiting and failed entries remain after closing the application; an interrupted download appears as waiting the next time AudioHarvester starts.
 
 Open the **Settings** dropdown to change the interface language, audio format, quality, or cover art embedding. These preferences are saved automatically.
 

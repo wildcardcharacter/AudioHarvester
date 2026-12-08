@@ -191,6 +191,7 @@ class AudioHarvester(QWidget):
         self.retry_failed_button.clicked.connect(self.retry_failed_downloads)
         self.retry_failed_button.setEnabled(False)
         queue_controls.addWidget(self.retry_failed_button)
+        self.restore_queue()
         download_layout.addLayout(queue_controls)
         template_layout = QHBoxLayout()
         template_layout.addWidget(QLabel("Dateiname"))
@@ -330,6 +331,51 @@ class AudioHarvester(QWidget):
         url = item.data(QUEUE_URL_ROLE)
         item.setText(f"{self.queue_status_label(status)} — {url}")
         self.retry_failed_button.setEnabled(self.has_failed_downloads())
+        if not getattr(self, "_restoring_queue", False):
+            self.save_queue_state()
+
+    def restore_queue(self):
+        saved_items = self.settings.get("queue", [])
+        self._restoring_queue = True
+        known_urls = set()
+        try:
+            for entry in saved_items if isinstance(saved_items, list) else []:
+                if isinstance(entry, str):
+                    url, status = entry.strip(), "waiting"
+                elif isinstance(entry, dict):
+                    url = str(entry.get("url", "")).strip()
+                    status = entry.get("status", "waiting")
+                else:
+                    continue
+                if not url or url in known_urls or status == "success":
+                    continue
+                if status not in ("waiting", "failed"):
+                    status = "waiting"
+                item = QListWidgetItem()
+                item.setData(QUEUE_URL_ROLE, url)
+                self.queue_list.addItem(item)
+                self.set_queue_item_status(item, status)
+                known_urls.add(url)
+        finally:
+            self._restoring_queue = False
+        self.retry_failed_button.setEnabled(self.has_failed_downloads())
+        self.save_queue_state()
+
+    def save_queue_state(self):
+        if not hasattr(self, "queue_list") or not hasattr(self, "settings"):
+            return
+        saved_items = []
+        for index in range(self.queue_list.count()):
+            item = self.queue_list.item(index)
+            url = item.data(QUEUE_URL_ROLE)
+            status = item.data(QUEUE_STATUS_ROLE)
+            if not url or status == "success":
+                continue
+            if status not in ("waiting", "failed"):
+                status = "waiting"
+            saved_items.append({"url": url, "status": status})
+        self.settings["queue"] = saved_items
+        save_settings(self.settings)
 
     def has_failed_downloads(self):
         return any(
@@ -722,6 +768,10 @@ class AudioHarvester(QWidget):
         save_settings(self.settings)
 
     def closeEvent(self, event):
+        if hasattr(self, "worker") and self.worker.isRunning():
+            self.worker.stop()
+            self.worker.wait()
+        self.save_queue_state()
         self.settings["window_width"] = self.width()
         self.settings["window_height"] = self.height()
         save_settings(self.settings)
@@ -759,11 +809,13 @@ class AudioHarvester(QWidget):
             if not is_active:
                 self.queue_list.takeItem(row)
                 self.retry_failed_button.setEnabled(self.has_failed_downloads())
+                self.save_queue_state()
 
     def clear_queue(self):
         if not (hasattr(self, "worker") and self.worker.isRunning()):
             self.queue_list.clear()
             self.retry_failed_button.setEnabled(False)
+            self.save_queue_state()
 
     def retry_failed_downloads(self):
         retried = 0
@@ -902,18 +954,67 @@ class AudioHarvester(QWidget):
         hint = QLabel(self.tr("Wähle die Titel aus, die heruntergeladen werden sollen.", "Choose the tracks to download."))
         layout.addWidget(hint)
         list_widget = QListWidget()
+        duration_role = int(Qt.ItemDataRole.UserRole) + 1
         for entry in entries:
-            item = QListWidgetItem(f"{entry['index']}. {entry['title']}")
+            duration = entry.get("duration")
+            duration_text = self.format_duration(duration) if duration is not None else self.tr("Dauer unbekannt", "Duration unknown")
+            item = QListWidgetItem(f"{entry['index']}. {entry['title']}  ·  {duration_text}")
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked)
             item.setData(Qt.ItemDataRole.UserRole, entry["index"])
+            item.setData(duration_role, duration)
             list_widget.addItem(item)
         layout.addWidget(list_widget, 1)
+        duration_summary = QLabel()
+        layout.addWidget(duration_summary)
+
+        def update_duration_summary(_item=None):
+            selected_count = 0
+            total_seconds = 0
+            unknown_count = 0
+            for index in range(list_widget.count()):
+                track = list_widget.item(index)
+                if track.checkState() != Qt.CheckState.Checked:
+                    continue
+                selected_count += 1
+                track_duration = track.data(duration_role)
+                if track_duration is None:
+                    unknown_count += 1
+                else:
+                    total_seconds += track_duration
+            if selected_count == 0:
+                text = self.tr("Keine Titel ausgewählt", "No tracks selected")
+            else:
+                duration_label_de = "Bekannte Gesamtdauer" if unknown_count else "Gesamtdauer"
+                duration_label_en = "Known total duration" if unknown_count else "Total duration"
+                text = self.tr(
+                    f"Ausgewählt: {selected_count} Titel · {duration_label_de}: {self.format_duration(total_seconds)}",
+                    f"Selected: {selected_count} tracks · {duration_label_en}: {self.format_duration(total_seconds)}",
+                )
+                if unknown_count:
+                    text += self.tr(
+                        f" (Laufzeit bei {unknown_count} Titeln unbekannt)",
+                        f" ({unknown_count} track durations unknown)",
+                    )
+            duration_summary.setText(text)
+
+        list_widget.itemChanged.connect(update_duration_summary)
+        update_duration_summary()
         controls = QHBoxLayout()
         select_all = QPushButton(self.tr("Alle auswählen", "Select all"))
         select_none = QPushButton(self.tr("Keine auswählen", "Select none"))
-        select_all.clicked.connect(lambda: [list_widget.item(i).setCheckState(Qt.CheckState.Checked) for i in range(list_widget.count())])
-        select_none.clicked.connect(lambda: [list_widget.item(i).setCheckState(Qt.CheckState.Unchecked) for i in range(list_widget.count())])
+
+        def set_all_checks(state):
+            list_widget.blockSignals(True)
+            try:
+                for index in range(list_widget.count()):
+                    list_widget.item(index).setCheckState(state)
+            finally:
+                list_widget.blockSignals(False)
+            update_duration_summary()
+
+        select_all.clicked.connect(lambda: set_all_checks(Qt.CheckState.Checked))
+        select_none.clicked.connect(lambda: set_all_checks(Qt.CheckState.Unchecked))
         controls.addWidget(select_all)
         controls.addWidget(select_none)
         controls.addStretch()
@@ -931,6 +1032,13 @@ class AudioHarvester(QWidget):
             self.status_label.setText(self.tr("Bereit", "Ready"))
             return
         self.start_download(selected, queue_item)
+
+    @staticmethod
+    def format_duration(seconds):
+        seconds = max(0, int(seconds))
+        hours, remainder = divmod(seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        return f"{hours}:{minutes:02d}:{seconds:02d}" if hours else f"{minutes}:{seconds:02d}"
 
     def cancel_download(self):
         self.download_cancelled = True

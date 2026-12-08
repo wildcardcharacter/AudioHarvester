@@ -1,5 +1,6 @@
 import re
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -35,7 +36,19 @@ class PlaylistInfoWorker(QThread):
             entries = []
             for index, entry in enumerate(data.get("entries") or [], start=1):
                 if entry and entry.get("id"):
-                    entries.append({"index": index, "id": str(entry["id"]), "title": str(entry.get("title") or entry["id"])})
+                    duration = entry.get("duration")
+                    if (
+                        not isinstance(duration, (int, float))
+                        or not math.isfinite(duration)
+                        or duration < 0
+                    ):
+                        duration = None
+                    entries.append({
+                        "index": index,
+                        "id": str(entry["id"]),
+                        "title": str(entry.get("title") or entry["id"]),
+                        "duration": int(duration) if duration is not None else None,
+                    })
             if not entries:
                 self.failed.emit("Die Playlist enthält keine auswählbaren Titel." if self.language != "English" else "The playlist has no selectable tracks.")
                 return
